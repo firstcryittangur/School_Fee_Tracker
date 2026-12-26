@@ -200,11 +200,11 @@ void initialize().then(()=>{applyNurseryCorrectionsOnce();let changed=false;for(
   let busy=false;
   function apply(){if(busy)return;busy=true;try{
    let rows=[...body.rows];for(let row of rows){let match=inputs.every((input,i)=>!input.value.trim()||(row.cells[i]?.textContent||'').toLocaleLowerCase().includes(input.value.trim().toLocaleLowerCase()));row.style.display=match?'':'none'}
-   if(active>=0){rows.sort((a,b)=>{let x=(a.cells[active]?.textContent||'').trim(),y=(b.cells[active]?.textContent||'').trim();let num=v=>{let m=v.replace(/,/g,'').match(/₹?\s*(-?\d+(?:\.\d+)?)/);return m?Number(m[1]):NaN};let n1=num(x),n2=num(y);let comparison=x&&y&&Number.isFinite(n1)&&Number.isFinite(n2)?n1-n2:x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'});return comparison*dir});body.append(...rows)}
+   if(active>=0){rows.sort((a,b)=>{let x=(a.cells[active]?.textContent||'').trim(),y=(b.cells[active]?.textContent||'').trim();let num=v=>{let m=v.replace(/,/g,'').match(/₹?\s*(-?\d+(?:\.\d+)?)/);return m?Number(m[1]):NaN};let n1=num(x),n2=num(y);let comparison=x&&y&&Number.isFinite(n1)&&Number.isFinite(n2)?n1-n2:x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'});return comparison*dir});if(rows.some((r,i)=>body.rows[i]!==r))body.replaceChildren(...rows)}
   }finally{busy=false}if(table.querySelector('#studentRows'))document.dispatchEvent(new Event('studentFilterUpdated'))}
   headings.forEach((th,i)=>{th.classList.add('sortable-head');th.tabIndex=0;th.title='Sort ascending / descending';let original=th.textContent;function sort(){dir=active===i?-dir:1;active=i;headings.forEach((h,j)=>{h.dataset.baseTitle=h.dataset.baseTitle||h.textContent.replace(/ [▲▼]$/,'');h.replaceChildren(document.createTextNode(h.dataset.baseTitle));h.setAttribute('aria-sort',j===i?(dir===1?'ascending':'descending'):'none')});th.append(document.createTextNode(' '+(dir===1?'▲':'▼')));apply()}th.addEventListener('click',sort);th.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sort()}})});
   inputs.forEach(input=>input.addEventListener('input',()=>{apply();if(table.querySelector('#studentRows'))setTimeout(()=>document.dispatchEvent(new Event('studentFilterUpdated')),0)}));
-  new MutationObserver(()=>{if(!busy)apply()}).observe(body,{childList:true});controllers.push(apply);
+  let pending=false;new MutationObserver(()=>{if(busy||pending)return;pending=true;requestAnimationFrame(()=>{pending=false;if(!busy)apply()})}).observe(body,{childList:true});controllers.push(apply);
  }
  function scan(){document.querySelectorAll('table').forEach(attach)}
  scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
